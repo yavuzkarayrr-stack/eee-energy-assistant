@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EEE Lab Energy Anomaly &amp; Cost Assistant</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; }
+    .container { max-width: 1240px; width: 100%; margin: 0 auto; }
+    .header-bar { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    h1 { margin: 0 0 5px; font-size: 1.44rem; }
+    .subtitle { margin: 0; color: #475569; font-size: 0.88rem; }
+    .mode-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700; background: #dcfce7; color: #166534; border: 1px solid #86efac;
+    }
+    .mode-badge.offline { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .card { background: #ffffff; border-radius: 12px; padding: 15px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06); max-width: 100%; }
+    .dropzone {
+      border: 2px dashed #94a3b8; border-radius: 10px; padding: 14px; background: #f8fafc;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover { border-color: #2563eb; background: #eff6ff; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .field { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+    label { font-size: 0.8rem; font-weight: 600; color: #334155; }
+    input[type="text"], input[type="file"], select {
+      padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.84rem; background: #fff; max-width: 100%;
+    }
+    input[type="file"] { max-width: 245px; }
+    button {
+      padding: 8px 12px; border: none; border-radius: 8px; background: #2563eb; color: #fff;
+      font-weight: 600; cursor: pointer; font-size: 0.83rem; transition: background 0.15s; white-space: nowrap;
+    }
+    button:hover { background: #1d4ed8; }
+    button.ghost { background: #e2e8f0; color: #1e293b; }
+    button.ghost:hover { background: #cbd5e1; }
+    button.success { background: #059669; color: #fff; }
+    button.success:hover { background: #047857; }
+    button.violet { background: #7c3aed; color: #fff; }
+    button.violet:hover { background: #6d28d9; }
+    .status { margin-top: 8px; font-size: 0.85rem; font-weight: 600; color: #059669; }
+    .status.info { color: #2563eb; }
+    .status.err { color: #dc2626; }
+    .res-bar {
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+    }
+    .res-status { font-size: 0.81rem; color: #475569; margin-top: 8px; font-weight: 500; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .kpi { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06); border-left: 4px solid #2563eb; }
+    .kpi.ok { border-left-color: #059669; }
+    .kpi.warn { border-left-color: #dc2626; }
+    .kpi-label { font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; }
+    .kpi-main { font-size: 1.25rem; font-weight: 800; margin-top: 5px; }
+    .kpi-sub { font-size: 0.79rem; color: #475569; margin-top: 4px; }
+    .query-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .query-bar input { flex: 1; min-width: 200px; }
+    .answer {
+      margin-top: 10px; padding: 11px 14px; border-radius: 8px; background: #f8fafc;
+      border-left: 4px solid #0284c7; font-size: 0.89rem; line-height: 1.5; word-break: break-word;
+    }
+    .note { margin-top: 8px; font-size: 0.78rem; color: #64748b; line-height: 1.42; }
+    .table-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    .table-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .table-wrap { width: 100%; overflow-x: auto; max-height: 540px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.81rem; table-layout: auto; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+    th { position: sticky; top: 0; background: #f8fafc; z-index: 1; font-weight: 700; color: #334155; white-space: nowrap; }
+    td.nowrap { white-space: nowrap; }
+    td.prog-col { min-width: 115px; max-width: 185px; white-space: normal; word-break: break-word; line-height: 1.35; }
+    td.wrap-col { min-width: 140px; max-width: 245px; white-space: normal; word-break: break-word; line-height: 1.36; }
+    tr.anom-row { background: #fee2e2; color: #991b1b; }
+    tr.anom-row td { font-weight: 600; }
+    tr.res-row { background: #f5f3ff; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+    .pill-anom { background: #dc2626; color: #fff; }
+    .pill-norm { background: #e2e8f0; color: #334155; }
+    .pill-res { background: #7c3aed; color: #fff; }
+    .reason-sub { display: block; margin-top: 3px; font-size: 0.74rem; font-weight: 500; color: #7f1d1d; white-space: normal; }
+    .reason-sub.norm { color: #64748b; }
+    .reason-sub.res { color: #5b21b6; }
+    @media (max-width: 1024px) {
+      body { padding: 10px; }
+      .card { padding: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <div>
+        <h1>EEE Laboratory Energy Anomaly &amp; Cost Assistant</h1>
+        <p class="subtitle">B-Block Lab-101 • 8 Benches (7 EE URL Bookable + 1 TA Bench) &amp; 6 Equipment Sub-Meters • Read-Only Monitoring</p>
+      </div>
+      <div id="modeBadge" class="mode-badge">Checking bridge connection...</div>
+    </div>
+
+    <div class="card dropzone" id="dropzone">
+      <div class="controls">
+        <div class="field">
+          <label for="csvInput">1) Energy CSV File (Select or Drag &amp; Drop)</label>
+          <input type="file" id="csvInput" accept=".csv,.txt,text/csv" />
+        </div>
+        <div class="field">
+          <label for="priceInput">Unit Price (TL / kWh)</label>
+          <input type="text" id="priceInput" value="3.0" style="width: 112px;" />
+        </div>
+        <div class="field">
+          <label for="multInput">Threshold Multiplier</label>
+          <input type="text" id="multInput" value="2.0" style="width: 118px;" />
+        </div>
+        <div class="field">
+          <button type="button" id="calcBtn">Recalculate</button>
+        </div>
+        <div class="field">
+          <button type="button" class="ghost" id="tryAutoBtn">Load Default CSV</button>
+        </div>
+      </div>
+
+      <div class="res-bar">
+        <div class="field">
+          <label for="week1Select">Reservation Sheet (Latest Week)</label>
+          <select id="week1Select" style="min-width: 155px;">
+            <option value="Dec 21-27">Dec 21-27</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="week2Select">Week 2 Mapping Mode</label>
+          <select id="week2Select" style="min-width: 175px;">
+            <option value="all">Apply to All Weeks</option>
+            <option value="none">Week 1 Only (D1–D7)</option>
+          </select>
+        </div>
+        <div class="field">
+          <button type="button" id="fetchLiveResBtn">Fetch Live Reservations (Bridge)</button>
+        </div>
+        <div class="field">
+          <label for="resInput">Local Reservation (.xlsx / .csv)</label>
+          <input type="file" id="resInput" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+        </div>
+        <div class="field">
+          <button type="button" class="violet" id="loadSampleResBtn">Load Sample Reservations (EE URL)</button>
+        </div>
+        <div class="field">
+          <button type="button" class="ghost" id="clearResBtn">Clear Reservations</button>
+        </div>
+      </div>
+
+      <div id="resStatusBox" class="res-status">Loading reservation schedule...</div>
+      <div id="statusBox" class="status info">Loading hourly energy records...</div>
+    </div>
+
+    <div class="grid">
+      <div class="kpi">
+        <div class="kpi-label" id="lblTotal">Total Consumption &amp; Cost</div>
+        <div class="kpi-main" id="kpiTotalKwh">0.000 kWh</div>
+        <div class="kpi-sub" id="kpiTotalCost">0.00 TL</div>
+      </div>
+      <div class="kpi ok">
+        <div class="kpi-label" id="lblOff">Off-Hours Consumption &amp; Cost</div>
+        <div class="kpi-main" id="kpiOffKwh">0.000 kWh</div>
+        <div class="kpi-sub" id="kpiOffCost">0.00 TL (No Class, Exam &amp; Reservation)</div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-label" id="lblAnom">Detected Anomalies</div>
+        <div class="kpi-main" id="kpiAnomCount">0 Detected</div>
+        <div class="kpi-sub" id="kpiThreshold">Base: - | Threshold: - kWh</div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-label" id="lblAnomCost">Anomaly Cost</div>
+        <div class="kpi-main" id="kpiAnomCost">0.00 TL</div>
+        <div class="kpi-sub" id="kpiAnomKwh">0.000 kWh</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label for="queryInput">Ask a Question (e.g., "How much did Bench 3 use?", "What are the reserved hours?", "What is the peak hour?", "List anomalies")</label>
+      <div class="query-bar">
+        <input type="text" id="queryInput" placeholder="Type your question or click a quick-query button..." />
+        <button type="button" id="askBtn">Ask</button>
+        <button type="button" class="ghost" id="qAnomBtn">List Anomalies</button>
+        <button type="button" class="ghost" id="qOffBtn">Off-Hours Cost</button>
+        <button type="button" class="ghost" id="qResBtn">Reserved Hours</button>
+        <button type="button" class="ghost" id="qDevBtn">Device Breakdown</button>
+        <button type="button" class="ghost" id="qPeakBtn">Peak Hour</button>
+        <button type="button" class="ghost" id="qTotBtn">Overall Summary</button>
+      </div>
+      <div id="answerBox" class="answer">Questions are answered deterministically from the loaded energy and reservation data.</div>
+      <div class="note"><strong>Safety &amp; Privacy Boundary (Safe Agent — Read-Only):</strong> This system performs strictly read-only energy monitoring and cost estimation; there is no physical device or breaker control. Any personal names in reservation workbooks are anonymized on-the-fly into <code>"0"</code>/<code>"1"</code> occupancy flags. Individual bench figures (<code>Bench 1–8</code>) are <strong>simulated/estimated</strong> via weighted distribution of bench-equipment sub-meters when per-bench hardware meters are absent.</div>
+    </div>
+
+    <div class="card">
+      <div class="table-top">
+        <strong id="tableTitle">Hourly Energy Records &amp; Anomaly Status (All Benches)</strong>
+        <div class="table-filters">
+          <label for="benchSelect">Scope / Bench Filter:</label>
+          <select id="benchSelect">
+            <option value="all">All Benches (Lab Total)</option>
+            <optgroup label="Benches (Simulated / Estimated Breakdown)">
+              <option value="1">Bench 1 (Desk #1 - Simulated)</option>
+              <option value="2">Bench 2 (Desk #2 - Simulated)</option>
+              <option value="3">Bench 3 (Desk #3 - Simulated)</option>
+              <option value="4">Bench 4 (Desk #4 - Simulated)</option>
+              <option value="5">Bench 5 (Desk #5 - Simulated)</option>
+              <option value="6">Bench 6 (Desk #6 - Simulated)</option>
+              <option value="7">Bench 7 (Desk #7 - Simulated)</option>
+              <option value="8">Bench 8 (Desk #8 - Simulated)</option>
+            </optgroup>
+            <optgroup label="Equipment Groups (Sub-Meter Data)">
+              <option value="dev:hvac">HVAC / Air Conditioning</option>
+              <option value="dev:lighting">Lighting</option>
+              <option value="dev:dc_psu">DC Power Supplies (PSU)</option>
+              <option value="dev:soldering">Soldering Stations</option>
+              <option value="dev:oscilloscopes">Oscilloscopes</option>
+              <option value="dev:sig_gen">Signal Generators</option>
+            </optgroup>
+          </select>
+          <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="checkbox" id="onlyAnomCheck" /> Anomalies Only
+          </label>
+          <button type="button" class="success" id="exportCsvBtn">Export CSV (Excel)</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Week / ID</th>
+              <th>Day / Hour</th>
+              <th>Schedule Status</th>
+              <th id="thKwh">Consumption (kWh)</th>
+              <th id="thCost">Cost (TL)</th>
+              <th>Equipment / Load Breakdown</th>
+              <th>Status &amp; Rationale</th>
+            </tr>
+          </thead>
+          <tbody id="rowsBody">
+            <tr><td colspan="8" style="text-align:center; color:#64748b;">No energy data loaded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let rawRows = [];
+    let currentReport = null;
+    let lastVisibleRows = [];
+    let reservationMap = new Map();
+    let localWorkbookSheets = null;
+    let activeApiBase = "";
+
+    const DAY_NAMES_EN = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+    const WEEKDAYS_MON_FIRST = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+    const DAY_LABELS_EN = {
+      monday: "Monday", tuesday: "Tuesday", wednesday: "Wednesday",
+      thursday: "Thursday", friday: "Friday", saturday: "Saturday", sunday: "Sunday"
+    };
+    const DAY_ALIASES = {
+      monday: "monday", mon: "monday", pazartesi: "monday", pzt: "monday",
+      tuesday: "tuesday", tue: "tuesday", sali: "tuesday", sal: "tuesday",
+      wednesday: "wednesday", wed: "wednesday", carsamba: "wednesday", car: "wednesday",
+      thursday: "thursday", thu: "thursday", persembe: "thursday", per: "thursday",
+      friday: "friday", fri: "friday", cuma: "friday", cum: "friday",
+      saturday: "saturday", sat: "saturday", cumartesi: "saturday", cmt: "saturday",
+      sunday: "sunday", sun: "sunday", pazar: "sunday", paz: "sunday"
+    };
+    const MONTH_MAP = {
+      jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+      jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+      oca: 0, sub: 1, nis: 3, haz: 5, tem: 6, agu: 7, eyl: 8, eki: 9, kas: 10, ara: 11
+    };
+    const DEVICE_META = {
+      hvac: { label: "HVAC / AC", floor: 0.45 },
+      lighting: { label: "Lighting", floor: 0.12 },
+      dc_psu: { label: "DC Power Supply", floor: 0.08 },
+      soldering: { label: "Soldering", floor: 0.08 },
+      oscilloscopes: { label: "Oscilloscope", floor: 0.08 },
+      sig_gen: { label: "Signal Generator", floor: 0.08 }
+    };
+
+    function setModeBadge(text, isOffline = false) {
+      const el = document.getElementById("modeBadge");
+      el.textContent = text;
+      el.className = "mode-badge" + (isOffline ? " offline" : "");
+    }
+
+    function setStatus(msg, type = "ok") {
+      const box = document.getElementById("statusBox");
+      box.textContent = msg;
+      box.className = "status" + (type === "err" ? " err" : type === "info" ? " info" : "");
+    }
+
+    function setResStatus(msg) {
+      document.getElementById("resStatusBox").textContent = msg;
+    }
+
+    function normalizeText(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/ı/g, "i")
+        .replace(/ş/g, "s")
+        .replace(/ğ/g, "g")
+        .replace(/ü/g, "u")
+        .replace(/ö/g, "o")
+        .replace(/ç/g, "c");
+    }
+
+    function toNum(value, fallback) {
+      if (value === undefined || value === null) return fallback;
+      const cleaned = String(value).replace(/^\uFEFF/, "").trim().replace(",", ".");
+      if (!cleaned) return fallback;
+      const parsed = Number(cleaned);
+      return Number.isFinite(parsed) ? parsed : fallback;
+    }
+
+    function splitCsvLine(line, sep) {
+      const out = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === sep && !inQuotes) {
+          out.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function detectDelimiter(text) {
+      const firstLines = text.split("\n").slice(0, 5).join("\n");
+      const semi = (firstLines.match(/;/g) || []).length;
+      const comma = (firstLines.match(/,/g) || []).length;
+      const tab = (firstLines.match(/\t/g) || []).length;
+      if (tab > comma && tab > semi) return "\t";
+      if (semi > comma) return ";";
+      return ",";
+    }
+
+    function parseMonthDay(raw) {
+      const clean = normalizeText(raw).replace(/\./g, " ").trim();
+      if (!clean) return null;
+      const m1 = clean.match(/\b([a-z]{3,})\s+(\d{1,2})\b/);
+      if (m1) {
+        const mon = MONTH_MAP[m1[1].slice(0, 3)];
+        const dayNum = parseInt(m1[2], 10);
+        if (mon !== undefined && dayNum >= 1 && dayNum <= 31) return { mon, dayNum };
+      }
+      const m2 = clean.match(/\b(\d{1,2})\s+([a-z]{3,})\b/);
+      if (m2) {
+        const dayNum = parseInt(m2[1], 10);
+        const mon = MONTH_MAP[m2[2].slice(0, 3)];
+        if (mon !== undefined && dayNum >= 1 && dayNum <= 31) return { mon, dayNum };
+      }
+      return null;
+    }
+
+    function inferMondayYear(firstDateRaw) {
+      const md = parseMonthDay(firstDateRaw);
+      if (!md) return 2026;
+      for (const yr of [2026, 2025, 2024, 2023, 2022, 2027, 2021]) {
+        const d = new Date(yr, md.mon, md.dayNum);
+        if (d.getMonth() === md.mon && d.getDay() === 1) return yr;
+      }
+      return 2026;
+    }
+
+    function parseDayKey(raw, refYear = 2026) {
+      const clean = normalizeText(raw).replace(/\./g, " ").trim();
+      if (!clean) return null;
+      if (DAY_ALIASES[clean]) return DAY_ALIASES[clean];
+      for (const [k, v] of Object.entries(DAY_ALIASES)) {
+        if (clean.startsWith(k)) return v;
+      }
+      const md = parseMonthDay(clean);
+      if (md) {
+        const d = new Date(refYear, md.mon, md.dayNum);
+        return DAY_NAMES_EN[d.getDay()];
+      }
+      return null;
+    }
+
+    function parseHoursFromSlot(slotStr) {
+      const s = String(slotStr || "").trim();
+      const rangeMatch = s.match(/(\d{1,2})[.:]\d{2}\s*[-–]\s*(\d{1,2})[.:]\d{2}/);
+      if (rangeMatch) {
+        const startH = parseInt(rangeMatch[1], 10);
+        const endH = parseInt(rangeMatch[2], 10);
+        const hrs = [];
+        for (let h = startH; h < endH; h++) hrs.push(h);
+        return hrs;
+      }
+      const clockMatch = s.match(/^(\d{1,2}):\d{2}$/);
+      if (clockMatch) {
+        const h = parseInt(clockMatch[1], 10);
+        return h >= 0 && h <= 23 ? [h] : [];
+      }
+      const single = parseInt(s, 10);
+      return Number.isFinite(single) && single >= 0 && single <= 23 ? [single] : [];
+    }
+
+    function isPublicEventText(txt) {
+      const t = normalizeText(txt).trim();
+      if (!t || /\b\d{7,12}\b/.test(t)) return false;
+      const keywords = ["event", "ieee", "soldering", "workshop", "etkinlik", "sinav", "exam", "ders", "seminar"];
+      const words = t.match(/[a-z0-9]+/g) || [];
+      return keywords.some(k => words.includes(k) || (k.length >= 5 && t.includes(k)));
+    }
+
+    function addReservationEntry(weekTag, dayKey, hour, benchNum, eventLabel) {
+      const wKey = (weekTag === "1" || weekTag === "2") ? weekTag : "all";
+      const key = `${wKey}|${dayKey}|${hour}`;
+      if (!reservationMap.has(key)) {
+        reservationMap.set(key, { allLabEvent: null, benches: {} });
+      }
+      const entry = reservationMap.get(key);
+      if (benchNum === "all") {
+        entry.allLabEvent = eventLabel || "Lab Event";
+      } else {
+        entry.benches[benchNum] = eventLabel || "Reserved";
+      }
+    }
+
+    function parseReservationCsv(text) {
+      const normalized = String(text || "")
+        .replace(/^\uFEFF/, "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n");
+      const lines = normalized.split("\n").filter(l => l.trim().length > 0);
+      if (lines.length < 2) return 0;
+
+      const sep = detectDelimiter(normalized);
+      reservationMap = new Map();
+
+      let headerIdx = -1;
+      let deskCols = [];
+      let headerColsNorm = [];
+      for (let i = 0; i < Math.min(lines.length, 10); i++) {
+        const cols = splitCsvLine(lines[i], sep);
+        const found = [];
+        cols.forEach((c, idx) => {
+          const m = normalizeText(c).match(/(?:desk|bench|masa)\s*#?\s*([1-8])/);
+          if (m) found.push({ colIdx: idx, benchNum: Number(m[1]) });
+        });
+        if (found.length >= 2) {
+          headerIdx = i;
+          deskCols = found;
+          headerColsNorm = cols.map(c => normalizeText(c));
+          break;
+        }
+      }
+
+      let count = 0;
+      if (headerIdx !== -1) {
+        const firstDeskIdx = Math.min(...deskCols.map(d => d.colIdx));
+        const weekIdx = headerColsNorm.findIndex(h => h === "week" || h === "hafta");
+        const dayIdx = headerColsNorm.findIndex(h => h === "day" || h === "gun");
+        const dateIdx = headerColsNorm.findIndex(h => h.includes("date") || h.includes("tarih"));
+        const slotIdx = headerColsNorm.findIndex(h => h.includes("slot") || h.includes("time") || h.includes("saat"));
+
+        const effDateIdx = dateIdx !== -1 ? dateIdx : Math.max(0, firstDeskIdx - 2);
+        const effSlotIdx = slotIdx !== -1 ? slotIdx : Math.max(0, firstDeskIdx - 1);
+
+        let refYear = 2026;
+        for (let i = headerIdx + 1; i < lines.length; i++) {
+          const cols = splitCsvLine(lines[i], sep);
+          const candidateDate = cols[effDateIdx] || "";
+          if (parseMonthDay(candidateDate)) {
+            refYear = inferMondayYear(candidateDate);
+            break;
+          }
+        }
+
+        let currentDay = null;
+        let currentWeek = "all";
+        for (let i = headerIdx + 1; i < lines.length; i++) {
+          const cols = splitCsvLine(lines[i], sep);
+          if (weekIdx !== -1 && cols[weekIdx]) {
+            const wRaw = cols[weekIdx].trim();
+            if (wRaw !== currentWeek) {
+              currentWeek = wRaw;
+              currentDay = null;
+              if (cols[effDateIdx] && parseMonthDay(cols[effDateIdx])) {
+                refYear = inferMondayYear(cols[effDateIdx]);
+              }
+            }
+          }
+
+          let maybeDay = null;
+          if (dayIdx !== -1 && cols[dayIdx]) {
+            maybeDay = parseDayKey(cols[dayIdx], refYear);
+          }
+          if (!maybeDay && cols[effDateIdx]) {
+            maybeDay = parseDayKey(cols[effDateIdx], refYear);
+          }
+          if (maybeDay) currentDay = maybeDay;
+
+          const slotText = cols[effSlotIdx] || "";
+          const hours = parseHoursFromSlot(slotText);
+          if (!currentDay || !hours.length) continue;
+
+          const deskSlice = cols.slice(firstDeskIdx);
+          const rowEventCell = deskSlice.find(c => isPublicEventText(c));
+          if (rowEventCell) {
+            hours.forEach(h => {
+              addReservationEntry(currentWeek, currentDay, h, "all", rowEventCell.trim());
+              count++;
+            });
+            continue;
+          }
+
+          deskCols.forEach(({ colIdx, benchNum }) => {
+            const rawCell = (cols[colIdx] || "").trim();
+            if (!rawCell || rawCell === "0" || rawCell === "-" || ["bos", "empty", "none"].includes(normalizeText(rawCell))) {
+              return;
+            }
+            const label = isPublicEventText(rawCell) ? rawCell : "Reserved";
+            hours.forEach(h => {
+              addReservationEntry(currentWeek, currentDay, h, benchNum, label);
+              count++;
+            });
+          });
+        }
+        return count;
+      }
+
+      return 0;
+    }
+
+    // --- In-Browser Read-Only & Anonymizing .XLSX Reader ---
+    function colLettersToIndex(letters) {
+      let n = 0;
+      for (let i = 0; i < letters.length; i++) {
+        n = n * 26 + (letters.charCodeAt(i) - 64);
+      }
+      return n;
+    }
+
+    function parseCellRef(ref) {
+      const m = String(ref || "").match(/^([A-Z]+)(\d+)$/);
+      if (!m) return null;
+      return { col: colLettersToIndex(m[1]), row: parseInt(m[2], 10) };
+    }
+
+    async function unzipXlsxEntries(arrayBuffer) {
+      if (!arrayBuffer || arrayBuffer.byteLength < 22) {
+        throw new Error("File is empty or not a valid .xlsx archive.");
+      }
+      const view = new DataView(arrayBuffer);
+      const bytes = new Uint8Array(arrayBuffer);
+      let eocd = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) {
+          eocd = i;
+          break;
+        }
+      }
+      if (eocd === -1) throw new Error("Not a valid .xlsx (ZIP) archive.");
+
+      const totalEntries = view.getUint16(eocd + 10, true);
+      let cdPtr = view.getUint32(eocd + 16, true);
+      const decoder = new TextDecoder("utf-8");
+      const files = new Map();
+
+      for (let e = 0; e < totalEntries; e++) {
+        if (cdPtr + 46 > bytes.length || view.getUint32(cdPtr, true) !== 0x02014b50) break;
+        const method = view.getUint16(cdPtr + 10, true);
+        const compSize = view.getUint32(cdPtr + 20, true);
+        const nameLen = view.getUint16(cdPtr + 28, true);
+        const extraLen = view.getUint16(cdPtr + 30, true);
+        const commentLen = view.getUint16(cdPtr + 32, true);
+        const localOffset = view.getUint32(cdPtr + 42, true);
+        const name = decoder.decode(bytes.subarray(cdPtr + 46, cdPtr + 46 + nameLen));
+        cdPtr += 46 + nameLen + extraLen + commentLen;
+
+        if (!name.endsWith(".xml") && !name.endsWith(".rels")) continue;
+
+        const lNameLen = view.getUint16(localOffset + 26, true);
+        const lExtraLen = view.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+        const slice = bytes.subarray(dataStart, dataStart + compSize);
+
+        if (method === 0) {
+          files.set(name, decoder.decode(slice));
+        } else if (method === 8 && typeof DecompressionStream !== "undefined") {
+          const ds = new DecompressionStream("deflate-raw");
+          const writer = ds.writable.getWriter();
+          writer.write(slice);
+          writer.close();
+          const buf = await new Response(ds.readable).arrayBuffer();
+          files.set(name, decoder.decode(buf));
+        }
+      }
+      return files;
+    }
+
+    function extractAnonymizedSheetFromXml(xmlText, sharedStrings) {
+      const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+      const grid = new Map();
+      let maxRow = 0;
+      let maxCol = 0;
+
+      doc.querySelectorAll("sheetData > row").forEach(rowEl => {
+        const rNum = parseInt(rowEl.getAttribute("r"), 10) || 0;
+        if (rNum > 260) return;
+        rowEl.querySelectorAll("c").forEach(cEl => {
+          const pos = parseCellRef(cEl.getAttribute("r"));
+          if (!pos || pos.col > 30) return;
+          const t = cEl.getAttribute("t");
+          let val = "";
+          if (t === "inlineStr") {
+            val = cEl.textContent || "";
+          } else {
+            const vNode = cEl.querySelector("v");
+            if (vNode) {
+              const rawV = vNode.textContent || "";
+              val = t === "s" ? (sharedStrings[parseInt(rawV, 10)] || "") : rawV;
+            }
+          }
+          if (val !== "") {
+            grid.set(`${pos.row}|${pos.col}`, String(val).trim());
+            if (pos.row > maxRow) maxRow = pos.row;
+            if (pos.col > maxCol) maxCol = pos.col;
+          }
+        });
+      });
+
+      doc.querySelectorAll("mergeCells > mergeCell").forEach(mc => {
+        const ref = mc.getAttribute("ref") || "";
+        const parts = ref.split(":");
+        if (parts.length !== 2) return;
+        const p1 = parseCellRef(parts[0]);
+        const p2 = parseCellRef(parts[1]);
+        if (!p1 || !p2 || p1.row > 260 || p1.col > 30) return;
+        const topVal = grid.get(`${p1.row}|${p1.col}`);
+        if (!topVal) return;
+        for (let r = p1.row; r <= Math.min(p2.row, 260); r++) {
+          for (let c = p1.col; c <= Math.min(p2.col, 30); c++) {
+            if (!grid.has(`${r}|${c}`)) grid.set(`${r}|${c}`, topVal);
+            if (r > maxRow) maxRow = r;
+            if (c > maxCol) maxCol = c;
+          }
+        }
+      });
+
+      let headerRow = -1;
+      const benchCols = {};
+      for (let r = 1; r <= Math.min(maxRow, 15); r++) {
+        const temp = {};
+        for (let c = 1; c <= maxCol; c++) {
+          const val = grid.get(`${r}|${c}`) || "";
+          const m = normalizeText(val).match(/(?:desk|bench|masa)\s*#?\s*([1-8])/);
+          if (m) {
+            const b = Number(m[1]);
+            if (!temp[b]) temp[b] = [];
+            temp[b].push(c);
+          }
+        }
+        if (Object.keys(temp).length >= 2) {
+          headerRow = r;
+          Object.assign(benchCols, temp);
+          break;
+        }
+      }
+      if (headerRow === -1) return null;
+
+      const benches = Object.keys(benchCols).map(Number).sort((a, b) => a - b);
+      const firstTableCol = Math.min(...benches.map(b => benchCols[b][0]));
+      const slotCol = Math.max(1, firstTableCol - 1);
+      const dateCol = Math.max(1, firstTableCol - 2);
+
+      let firstDate = "";
+      for (let r = headerRow + 1; r <= maxRow; r++) {
+        const dv = grid.get(`${r}|${dateCol}`) || "";
+        if (dv) { firstDate = dv; break; }
+      }
+      const refYear = inferMondayYear(firstDate);
+
+      const dayBlocks = [];
+      let currentDate = "";
+
+      for (let r = headerRow + 1; r <= maxRow; r++) {
+        const slotStr = (grid.get(`${r}|${slotCol}`) || "").trim();
+        if (!slotStr || !/\d/.test(slotStr)) continue;
+
+        const rawDate = (grid.get(`${r}|${dateCol}`) || "").trim();
+        if (rawDate && rawDate !== currentDate) {
+          currentDate = rawDate;
+          dayBlocks.push([]);
+        }
+        if (!currentDate || !dayBlocks.length) continue;
+
+        const dayIdx = dayBlocks.length - 1;
+        const dayKey = parseDayKey(currentDate, refYear) || WEEKDAYS_MON_FIRST[dayIdx % 7];
+
+        let eventText = null;
+        const cells = [];
+        for (const b of benches) {
+          let occupied = false;
+          for (const c of benchCols[b]) {
+            const s = (grid.get(`${r}|${c}`) || "").trim();
+            if (!s || ["0", "-", "bos", "empty", "none"].includes(normalizeText(s))) continue;
+            if (isPublicEventText(s)) eventText = s;
+            occupied = true;
+          }
+          cells.push(occupied ? "1" : "0");
+        }
+        dayBlocks[dayIdx].push({ dayKey, date: currentDate, slot: slotStr, eventText, cells });
+      }
+
+      const latestBlocks = dayBlocks.length > 7 ? dayBlocks.slice(-7) : dayBlocks;
+      const anonRows = latestBlocks.flat();
+      const activeSlots = anonRows.filter(r => r.eventText || r.cells.some(c => c === "1")).length;
+
+      return { benches, rows: anonRows, activeSlots };
+    }
+
+    async function loadLocalXlsxFile(file) {
+      try {
+        const buf = await file.arrayBuffer();
+        const entries = await unzipXlsxEntries(buf);
+        const parser = new DOMParser();
+
+        const sharedStrings = [];
+        if (entries.has("xl/sharedStrings.xml")) {
+          const ssDoc = parser.parseFromString(entries.get("xl/sharedStrings.xml"), "application/xml");
+          ssDoc.querySelectorAll("si").forEach(si => {
+            const texts = Array.from(si.querySelectorAll("t")).map(t => t.textContent || "");
+            sharedStrings.push(texts.join(""));
+          });
+        }
+
+        const relMap = new Map();
+        if (entries.has("xl/_rels/workbook.xml.rels")) {
+          const relDoc = parser.parseFromString(entries.get("xl/_rels/workbook.xml.rels"), "application/xml");
+          relDoc.querySelectorAll("Relationship").forEach(rel => {
+            const id = rel.getAttribute("Id");
+            let target = (rel.getAttribute("Target") || "").replace(/^\/+/, "");
+            if (!target.startsWith("xl/")) target = "xl/" + target;
+            relMap.set(id, target);
+          });
+        }
+
+        const wbDoc = parser.parseFromString(entries.get("xl/workbook.xml") || "", "application/xml");
+        const parsedSheets = new Map();
+        const sheetMetaList = [];
+
+        wbDoc.querySelectorAll("sheets > sheet").forEach(sh => {
+          const name = sh.getAttribute("name") || "";
+          const rId = sh.getAttribute("r:id") || sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+          const xmlPath = relMap.get(rId);
+          if (!xmlPath || !entries.has(xmlPath)) return;
+          const extracted = extractAnonymizedSheetFromXml(entries.get(xmlPath), sharedStrings);
+          if (extracted && extracted.rows.length) {
+            parsedSheets.set(name, extracted);
+            sheetMetaList.push({ name, activeSlots: extracted.activeSlots });
+          }
+        });
+
+        if (!parsedSheets.size) {
+          setResStatus("Warning: No valid 'Desk #1..#7' schedule found in workbook; previous state preserved.");
+          return;
+        }
+
+        localWorkbookSheets = parsedSheets;
+        const nonEmpty = sheetMetaList.filter(s => s.activeSlots > 0);
+        const defW1 = nonEmpty.length ? nonEmpty[nonEmpty.length - 1].name : sheetMetaList[sheetMetaList.length - 1].name;
+        populateWeekSelectors(sheetMetaList, defW1, "all");
+        applyLocalWorkbookSelection(file.name);
+      } catch (err) {
+        setResStatus(`Warning: Could not parse Excel file (${err.message}); existing application state preserved.`);
+      }
+    }
+
+    function applyLocalWorkbookSelection(sourceLabel = "Local Excel") {
+      if (!localWorkbookSheets) return;
+      const w1 = document.getElementById("week1Select").value;
+      const w2 = document.getElementById("week2Select").value;
+      const sh1 = localWorkbookSheets.get(w1);
+      if (!sh1) return;
+
+      const lines = [];
+      const benches = sh1.benches;
+      lines.push(["Week", "Day", "Date", "Slot", ...benches.map(b => `Desk #${b}`)].join(","));
+
+      const pushSheet = (sh, tag) => {
+        for (const r of sh.rows) {
+          if (r.eventText) {
+            lines.push([tag, r.dayKey, r.date, r.slot, r.eventText, ...Array(benches.length - 1).fill("")].join(","));
+          } else {
+            lines.push([tag, r.dayKey, r.date, r.slot, ...r.cells].join(","));
+          }
+        }
+      };
+
+      if (w2 && w2 !== "none" && w2 !== "all" && localWorkbookSheets.has(w2)) {
+        pushSheet(sh1, "1");
+        pushSheet(localWorkbookSheets.get(w2), "2");
+      } else {
+        pushSheet(sh1, w2 === "none" ? "1" : "all");
+      }
+
+      const count = parseReservationCsv(lines.join("\n"));
+      setResStatus(`Loaded ${sourceLabel} (Sheet: ${w1} • ${count} bench-hour matches • names anonymized).`);
+      if (rawRows.length) {
+        runAnalysis();
+        answerQuery(document.getElementById("queryInput").value || "summary");
+      }
+    }
+
+    function populateWeekSelectors(sheets, defW1, defW2) {
+      const sel1 = document.getElementById("week1Select");
+      const sel2 = document.getElementById("week2Select");
+
+      const optsHtml = sheets.map(s => {
+        const tag = s.activeSlots > 0 ? ` (${s.activeSlots} active slots)` : " (empty)";
+        return `<option value="${s.name}">${s.name}${tag}</option>`;
+      }).join("");
+
+      sel1.innerHTML = optsHtml;
+      sel2.innerHTML =
+        `<option value="all">Apply to All Weeks (Single Block)</option>` +
+        `<option value="none">Week 1 Only (D1–D7)</option>` +
+        (sheets.length > 1 ? optsHtml : "");
+
+      if (sheets.some(s => s.name === defW1)) sel1.value = defW1;
+      if (defW2 === "all" || defW2 === "none" || sheets.some(s => s.name === defW2)) {
+        sel2.value = defW2 || "all";
+      } else {
+        sel2.value = "all";
+      }
+    }
+
+    function loadSampleReservations() {
+      localWorkbookSheets = null;
+      const sampleCsv = [
+        "Week,Day,Date,Slot,Desk #1,Desk #2,Desk #3,Desk #4,Desk #5,Desk #6,Desk #7",
+        "all,Monday,Dec. 21,17.00-19.00,0,0,1,0,0,0,0",
+        "all,Monday,Dec. 21,19.00-21.00,0,0,1,0,0,0,0",
+        "all,Tuesday,Dec. 22,17.00-19.00,IEEE SOLDERING EVENT,,,,,,",
+        "all,Tuesday,Dec. 22,19.00-21.00,IEEE SOLDERING EVENT,,,,,,",
+        "all,Tuesday,Dec. 22,21.00-22.00,IEEE SOLDERING EVENT,,,,,,",
+        "all,Wednesday,Dec. 23,17.00-19.00,IEEE SOLDERING EVENT,,,,,,",
+        "all,Wednesday,Dec. 23,19.00-21.00,IEEE SOLDERING EVENT,,,,,,",
+        "all,Wednesday,Dec. 23,21.00-22.00,IEEE SOLDERING EVENT,,,,,,",
+        "all,Thursday,Dec. 24,17.00-19.00,1,0,0,0,0,0,0",
+        "all,Thursday,Dec. 24,19.00-21.00,1,0,0,1,0,0,0",
+        "all,Friday,Dec. 25,17.00-19.00,0,1,0,0,0,1,0",
+        "all,Friday,Dec. 25,19.00-21.00,0,0,0,0,0,1,0",
+        "all,Saturday,Dec. 26,11.00-13.00,1,0,0,0,1,0,0",
+        "all,Sunday,Dec. 27,15.00-17.00,0,0,0,1,0,0,0"
+      ].join("\n");
+
+      const loaded = parseReservationCsv(sampleCsv);
+      setResStatus(`Loaded sample anonymous EE URL schedule (${loaded} bench-hour matches • names anonymized).`);
+      if (rawRows.length) {
+        runAnalysis();
+        answerQuery(document.getElementById("queryInput").value || "summary");
+      }
+    }
+
+    function quantile(sortedAsc, q) {
+      if (!sortedAsc.length) return 0;
+      const pos = (sortedAsc.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      if (sortedAsc[base + 1] !== undefined) {
+        return sortedAsc[base] + rest * (sortedAsc[base + 1] - sortedAsc[base]);
+      }
+      return sortedAsc[base];
+    }
+
+    function calcIqrBaseline(values) {
+      const clean = values.filter(v => Number.isFinite(v) && v >= 0);
+      if (!clean.length) return 0;
+      const sorted = [...clean].sort((a, b) => a - b);
+      const q1 = quantile(sorted, 0.25);
+      const q3 = quantile(sorted, 0.75);
+      const iqr = q3 - q1;
+      const upper = q3 + 1.5 * iqr;
+      const inliers = sorted.filter(v => v <= upper);
+      const pool = inliers.length ? inliers : sorted;
+      return pool.reduce((sum, v) => sum + v, 0) / pool.length;
+    }
+
+    function detectRowWeek(timestamp, idx) {
+      const m = String(timestamp || "").match(/D(\d+)H/i);
+      if (m) {
+        const dayNum = parseInt(m[1], 10);
+        return Math.floor((dayNum - 1) / 7) + 1;
+      }
+      return Math.floor((idx - 1) / 168) + 1;
+    }
+
+    function getReservedBenchNumbers(row) {
+      const dayKey = parseDayKey(row.day);
+      const hr = parseInt(row.hour, 10);
+      if (!dayKey || !Number.isFinite(hr)) return [];
+      const entry = reservationMap.get(`${row.weekNum}|${dayKey}|${hr}`) || reservationMap.get(`all|${dayKey}|${hr}`);
+      if (!entry) return [];
+      if (entry.allLabEvent) return [1, 2, 3, 4, 5, 6, 7];
+      return Object.keys(entry.benches).map(Number).sort((a, b) => a - b);
+    }
+
+    // Simulated/Estimated Bench 1..8 breakdown (weighted distribution of bench-equipment sub-meters)
+    function computeRowBenches(row) {
+      if (row.explicitBenches) return row.explicitBenches;
+      const benchEquipTotal = row.hasDeviceCols
+        ? (row.devices.oscilloscopes + row.devices.dc_psu + row.devices.sig_gen + row.devices.soldering)
+        : (row.isReimportedCsv ? (row.totalKwh * 0.28) : Math.max(0, row.totalKwh - row.devices.hvac - row.devices.lighting));
+
+      if (benchEquipTotal <= 0) return [0, 0, 0, 0, 0, 0, 0, 0];
+
+      const baseWeights = [1.14, 1.08, 0.96, 1.04, 0.92, 1.10, 0.89, 0.87];
+      const sumW = 8.0;
+      const reservedBenches = getReservedBenchNumbers(row);
+
+      if (row.scheduledClass === 1 || row.examWeek === 1 || reservedBenches.length === 0) {
+        return baseWeights.map(w => (benchEquipTotal * w) / sumW);
+      }
+
+      const activeShare = 0.84 / reservedBenches.length;
+      const idleCount = Math.max(1, 8 - reservedBenches.length);
+      const idleShare = 0.16 / idleCount;
+      return [1, 2, 3, 4, 5, 6, 7, 8].map(b =>
+        benchEquipTotal * (reservedBenches.includes(b) ? activeShare : idleShare)
+      );
+    }
+
+    function describeRowLoad(row, scope, benches) {
+      if (scope.startsWith("dev:")) {
+        const devKey = scope.slice(4);
+        const meta = DEVICE_META[devKey];
+        const val = row.devices[devKey] || 0;
+        const share = row.totalKwh > 0 ? (val / row.totalKwh) * 100 : 0;
+        return `${meta ? meta.label : devKey}: ${val.toFixed(3)} kWh (Lab share: ${share.toFixed(1)}%)`;
+      }
+
+      if (scope !== "all") {
+        const bIndex = Number(scope) - 1;
+        const bVal = benches[bIndex] || 0;
+        const share = row.totalKwh > 0 ? (bVal / row.totalKwh) * 100 : 0;
+        const tag = row.explicitBenches ? "" : " • simulated";
+        return `Bench ${scope}: ${bVal.toFixed(3)} kWh (${share.toFixed(1)}%${tag})`;
+      }
+
+      if (row.hasDeviceCols) {
+        const parts = Object.entries(DEVICE_META)
+          .map(([k, m]) => ({ label: m.label, val: row.devices[k] || 0 }))
+          .filter(x => x.val >= 0.05)
+          .sort((a, b) => b.val - a.val);
+
+        if (parts.length) {
+          return parts.slice(0, 3).map(p => `${p.label} (${p.val.toFixed(3)})`).join(" • ");
+        }
+      }
+
+      if (row.exportedDetailText) return row.exportedDetailText;
+
+      const maxBenchVal = Math.max(...benches);
+      if (row.devices.hvac > maxBenchVal && row.devices.hvac > 0) {
+        return `HVAC / AC (${row.devices.hvac.toFixed(3)} kWh)`;
+      }
+      return "Low standby load";
+    }
+
+    function parseExportedReservationLabel(rawProg) {
+      const clean = String(rawProg || "").trim();
+      const norm = normalizeText(clean);
+      if (!clean) return null;
+      if (norm.includes("event:") || norm.includes("etkinlik:")) {
+        const idx = norm.includes("event:") ? norm.indexOf("event:") : norm.indexOf("etkinlik:");
+        return clean.slice(idx).trim();
+      }
+      if (norm.includes("reserved") || norm.includes("randevulu")) {
+        const idx = norm.includes("reserved") ? norm.indexOf("reserved") : norm.indexOf("randevulu");
+        return clean.slice(idx).trim();
+      }
+      return null;
+    }
+
+    function parseCsv(text) {
+      const normalizedText = String(text || "")
+        .replace(/^\uFEFF/, "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n");
+
+      const lines = normalizedText.split("\n").map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+
+      const sep = detectDelimiter(normalizedText);
+      const headers = splitCsvLine(lines[0], sep).map(h => normalizeText(h));
+      const totalIdx = headers.indexOf("total_kwh");
+      const exportedKwhIdx = headers.findIndex(h => (h.includes("consumption") || h.includes("tuketim")) && h.includes("kwh"));
+
+      if (totalIdx === -1 && exportedKwhIdx === -1) {
+        return [];
+      }
+
+      const getVal = (cols, name, def = "") => {
+        const idx = headers.indexOf(name);
+        return idx !== -1 && cols[idx] !== undefined ? cols[idx].trim() : def;
+      };
+
+      const hasDeviceCols = headers.includes("oscilloscopes_kwh") || headers.includes("dc_psu_kwh") || headers.includes("soldering_kwh");
+      const hasExplicitBenchCols = [1, 2, 3, 4, 5, 6, 7, 8].every(b => headers.includes(`bench_${b}_kwh`));
+
+      const items = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCsvLine(lines[i], sep);
+        if (cols.length < 2) continue;
+
+        if (totalIdx !== -1) {
+          const rawTotal = getVal(cols, "total_kwh", "");
+          const parsedTotal = toNum(rawTotal, NaN);
+          if (!Number.isFinite(parsedTotal)) continue;
+
+          const timestamp = getVal(cols, "timestamp", `Row ${i}`);
+          const devices = {
+            hvac: toNum(getVal(cols, "hvac_kwh", "0"), 0),
+            lighting: toNum(getVal(cols, "lighting_kwh", "0"), 0),
+            oscilloscopes: toNum(getVal(cols, "oscilloscopes_kwh", "0"), 0),
+            dc_psu: toNum(getVal(cols, "dc_psu_kwh", "0"), 0),
+            sig_gen: toNum(getVal(cols, "sig_gen_kwh", "0"), 0),
+            soldering: toNum(getVal(cols, "soldering_kwh", "0"), 0)
+          };
+          const scheduledClass = parseInt(getVal(cols, "scheduled_class", "0"), 10) || 0;
+          const examWeek = parseInt(getVal(cols, "exam_week", "0"), 10) || 0;
+          const explicitBenches = hasExplicitBenchCols
+            ? [1, 2, 3, 4, 5, 6, 7, 8].map(b => toNum(getVal(cols, `bench_${b}_kwh`, "0"), 0))
+            : null;
+
+          items.push({
+            idx: items.length + 1,
+            weekNum: detectRowWeek(timestamp, items.length + 1),
+            timestamp,
+            day: getVal(cols, "day_of_week", "-"),
+            hour: getVal(cols, "hour", "-"),
+            scheduledClass,
+            examWeek,
+            totalKwh: parsedTotal,
+            devices,
+            hasDeviceCols,
+            explicitBenches,
+            isReimportedCsv: false,
+            exportedReservedLabel: null,
+            exportedDetailText: ""
+          });
+        } else if (exportedKwhIdx !== -1) {
+          const parsedTotal = toNum(cols[exportedKwhIdx], NaN);
+          if (!Number.isFinite(parsedTotal)) continue;
+
+          const tsIdx = headers.findIndex(h => h === "timestamp" || h.includes("id") || h.includes("kod"));
+          const wIdx = headers.findIndex(h => h === "week" || h === "hafta");
+          const gIdx = headers.findIndex(h => h === "day" || h === "gun");
+          const sIdx = headers.findIndex(h => h === "hour" || h === "saat");
+          const pIdx = headers.findIndex(h => h.includes("schedule") || h.includes("program"));
+          const detIdx = headers.findIndex(h => h.includes("breakdown") || h.includes("detay") || h.includes("load"));
+
+          const rawProg = pIdx !== -1 && cols[pIdx] ? cols[pIdx].trim() : "";
+          const progNorm = normalizeText(rawProg);
+          const rawTs = tsIdx !== -1 && cols[tsIdx] ? cols[tsIdx].trim() : `Row ${i}`;
+          const rawHourStr = sIdx !== -1 && cols[sIdx] ? cols[sIdx].trim() : "-";
+          const parsedHours = parseHoursFromSlot(rawHourStr);
+          const cleanHour = parsedHours.length ? String(parsedHours[0]) : rawHourStr;
+
+          let weekNum = detectRowWeek(rawTs, items.length + 1);
+          if (wIdx !== -1 && cols[wIdx]) {
+            const wm = cols[wIdx].match(/(\d+)/);
+            if (wm) weekNum = parseInt(wm[1], 10);
+          }
+
+          items.push({
+            idx: items.length + 1,
+            weekNum,
+            timestamp: rawTs,
+            day: gIdx !== -1 && cols[gIdx] ? cols[gIdx].trim() : "-",
+            hour: cleanHour,
+            scheduledClass: (progNorm.includes("class") || progNorm.includes("ders")) ? 1 : 0,
+            examWeek: (progNorm.includes("exam") || progNorm.includes("sinav")) ? 1 : 0,
+            totalKwh: parsedTotal,
+            devices: { hvac: 0, lighting: 0, oscilloscopes: 0, dc_psu: 0, sig_gen: 0, soldering: 0 },
+            hasDeviceCols: false,
+            explicitBenches: null,
+            isReimportedCsv: true,
+            exportedReservedLabel: parseExportedReservationLabel(rawProg),
+            exportedDetailText: detIdx !== -1 && cols[detIdx] ? cols[detIdx].trim() : ""
+          });
+        }
+      }
+      return items;
+    }
+
+    function getReservationForRow(row, scope) {
+      const dayKey = parseDayKey(row.day);
+      const hr = parseInt(row.hour, 10);
+
+      if (reservationMap.size > 0 && dayKey && Number.isFinite(hr)) {
+        const entry = reservationMap.get(`${row.weekNum}|${dayKey}|${hr}`) || reservationMap.get(`all|${dayKey}|${hr}`);
+        if (entry) {
+          if (entry.allLabEvent) {
+            return { isReserved: true, label: `Event: ${entry.allLabEvent}` };
+          }
+          const reservedBenches = Object.keys(entry.benches).map(Number).sort((a, b) => a - b);
+          if (reservedBenches.length) {
+            if (scope === "all" || scope.startsWith("dev:")) {
+              const list = reservedBenches.map(b => `D${b}`).join(", ");
+              return { isReserved: true, label: `Reserved (${list})` };
+            }
+            const bNum = Number(scope);
+            if (entry.benches[bNum]) {
+              return { isReserved: true, label: `Reserved (Bench ${bNum})` };
+            }
+          }
+        }
+        return { isReserved: false, label: "" };
+      }
+
+      if (reservationMap.size === 0 && row.exportedReservedLabel) {
+        if (scope === "all" || scope.startsWith("dev:")) {
+          return { isReserved: true, label: row.exportedReservedLabel };
+        }
+        const bNum = Number(scope);
+        const lblNorm = normalizeText(row.exportedReservedLabel);
+        if (lblNorm.includes("event:") || lblNorm.includes("etkinlik:") || new RegExp(`(?:d|m|bench\\s*|masa\\s*)${bNum}\\b`).test(lblNorm)) {
+          return { isReserved: true, label: row.exportedReservedLabel };
+        }
+      }
+
+      return { isReserved: false, label: "" };
+    }
+
+    function getScopeMeta(scope) {
+      if (scope === "all") return { label: "All Benches", floorBase: 0.5 };
+      if (scope.startsWith("dev:")) {
+        const k = scope.slice(4);
+        const m = DEVICE_META[k] || { label: k, floor: 0.1 };
+        return { label: m.label, floorBase: m.floor };
+      }
+      return { label: `Bench ${scope} (Simulated)`, floorBase: 0.065 };
+    }
+
+    function evaluateForScope(rows, scope, unitPrice, multiplier) {
+      const scopeMeta = getScopeMeta(scope);
+
+      const preRows = rows.map(r => {
+        const benches = computeRowBenches(r);
+        const resInfo = getReservationForRow(r, scope);
+        const isPlanned = (r.scheduledClass === 1 || r.examWeek === 1 || resInfo.isReserved);
+        let val = r.totalKwh;
+        if (scope.startsWith("dev:")) {
+          val = r.devices[scope.slice(4)] || 0;
+        } else if (scope !== "all") {
+          val = benches[Number(scope) - 1] || 0;
+        }
+        return { r, benches, resInfo, isPlanned, val };
+      });
+
+      const offPool = preRows.filter(x => !x.isPlanned).map(x => x.val);
+      const baseline = calcIqrBaseline(offPool.length ? offPool : preRows.map(x => x.val));
+      const scaledFloor = scopeMeta.floorBase * multiplier;
+      const threshold = Math.max(scaledFloor, multiplier * baseline);
+
+      let totalKwh = 0;
+      let offKwh = 0;
+      let offCount = 0;
+      let anomKwh = 0;
+      let reservedOnlyCount = 0;
+      let peakRow = null;
+      const anomalies = [];
+      const reservedRows = [];
+      const deviceTotals = { hvac: 0, lighting: 0, dc_psu: 0, soldering: 0, oscilloscopes: 0, sig_gen: 0 };
+
+      const evaluated = preRows.map(({ r, benches, resInfo, isPlanned, val }) => {
+        const cost = val * unitPrice;
+        totalKwh += val;
+        Object.keys(deviceTotals).forEach(k => { deviceTotals[k] += (r.devices[k] || 0); });
+
+        const isOff = !isPlanned;
+        if (isOff) {
+          offKwh += val;
+          offCount++;
+        }
+
+        const isPureReserved = (r.scheduledClass === 0 && r.examWeek === 0 && resInfo.isReserved);
+        if (isPureReserved) reservedOnlyCount++;
+
+        const isAnom = isOff && val > threshold && val > 0;
+        let scheduleLabel = "Off-Hours";
+        if (r.scheduledClass === 1) {
+          scheduleLabel = resInfo.isReserved ? `Scheduled Class + ${resInfo.label}` : "Scheduled Class";
+        } else if (r.examWeek === 1) {
+          scheduleLabel = resInfo.isReserved ? `Exam Week + ${resInfo.label}` : "Exam Week";
+        } else if (resInfo.isReserved) {
+          scheduleLabel = resInfo.label;
+        }
+
+        const dayKey = parseDayKey(r.day);
+        const dayEn = dayKey && DAY_LABELS_EN[dayKey] ? DAY_LABELS_EN[dayKey] : r.day;
+
+        const reasonText = isAnom
+          ? `Off-hours (No Class/Exam/Reservation) • ${val.toFixed(3)} > ${threshold.toFixed(3)} kWh`
+          : (isPureReserved
+              ? "Approved lab reservation/event (exempt)"
+              : (isOff ? "Off-hours normal standby load" : "Planned academic schedule"));
+
+        const enriched = {
+          ...r,
+          dayEn,
+          isOff,
+          isAnom,
+          isReserved: isPureReserved,
+          hasAnyReservation: resInfo.isReserved,
+          scheduleLabel,
+          displayKwh: val,
+          displayCost: cost,
+          detailText: describeRowLoad(r, scope, benches),
+          reasonText
+        };
+
+        if (!peakRow || val > peakRow.displayKwh) peakRow = enriched;
+        if (isAnom) {
+          anomKwh += val;
+          anomalies.push(enriched);
+        }
+        if (isPureReserved) reservedRows.push(enriched);
+        return enriched;
+      });
+
+      return {
+        scope,
+        scopeLabel: scopeMeta.label,
+        totalKwh,
+        totalCost: totalKwh * unitPrice,
+        offKwh,
+        offCost: offKwh * unitPrice,
+        offCount,
+        reservedCount: reservedOnlyCount,
+        reservedRows,
+        anomKwh,
+        anomCost: anomKwh * unitPrice,
+        anomalies,
+        peakRow,
+        deviceTotals,
+        baseline,
+        threshold,
+        unitPrice,
+        multiplier,
+        rowCount: rows.length,
+        rows: evaluated
+      };
+    }
+
+    function runAnalysis() {
+      if (!rawRows.length) {
+        setStatus("No rows loaded. Please select a valid energy CSV file.", "err");
+        return;
+      }
+
+      const unitPrice = Math.max(0, toNum(document.getElementById("priceInput").value, 3.0));
+      const multiplier = Math.max(0.1, toNum(document.getElementById("multInput").value, 2.0));
+      const onlyAnom = document.getElementById("onlyAnomCheck").checked;
+      const selectedScope = document.getElementById("benchSelect").value;
+
+      const rep = evaluateForScope(rawRows, selectedScope, unitPrice, multiplier);
+      currentReport = rep;
+
+      const scopeTag = selectedScope === "all" ? "" : ` (${rep.scopeLabel})`;
+      document.getElementById("lblTotal").textContent = `Total Consumption & Cost${scopeTag}`;
+      document.getElementById("lblOff").textContent = `Off-Hours Consumption & Cost${scopeTag}`;
+      document.getElementById("lblAnom").textContent = `Detected Anomalies${scopeTag}`;
+      document.getElementById("lblAnomCost").textContent = `Anomaly Cost${scopeTag}`;
+
+      document.getElementById("kpiTotalKwh").textContent = `${rep.totalKwh.toFixed(3)} kWh`;
+      document.getElementById("kpiTotalCost").textContent = `${rep.totalCost.toFixed(2)} TL (${unitPrice.toFixed(2)} TL/kWh)`;
+      document.getElementById("kpiOffKwh").textContent = `${rep.offKwh.toFixed(3)} kWh`;
+      document.getElementById("kpiOffCost").textContent = `${rep.offCost.toFixed(2)} TL (${rep.offCount} off-hours • ${rep.reservedCount} reserved)`;
+      document.getElementById("kpiAnomCount").textContent = `${rep.anomalies.length} Detected`;
+      document.getElementById("kpiThreshold").textContent = `Base: ${rep.baseline.toFixed(3)} | Threshold: ${rep.threshold.toFixed(3)} kWh`;
+      document.getElementById("kpiAnomCost").textContent = `${rep.anomCost.toFixed(2)} TL`;
+      document.getElementById("kpiAnomKwh").textContent = `${rep.anomKwh.toFixed(3)} kWh`;
+
+      document.getElementById("tableTitle").textContent = `Hourly Energy Records & Anomaly Status (${rep.scopeLabel})`;
+      document.getElementById("thKwh").textContent = selectedScope === "all" ? "Consumption (kWh)" : `${rep.scopeLabel} (kWh)`;
+      document.getElementById("thCost").textContent = selectedScope === "all" ? "Cost (TL)" : `${rep.scopeLabel} (TL)`;
+
+      const visible = onlyAnom ? rep.rows.filter(r => r.isAnom) : rep.rows;
+      lastVisibleRows = visible;
+      const body = document.getElementById("rowsBody");
+
+      if (!visible.length) {
+        body.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b;">No above-threshold anomalies or matching records in this view.</td></tr>`;
+      } else {
+        body.innerHTML = visible.map(r => {
+          const rowClass = r.isAnom ? "anom-row" : (r.isReserved ? "res-row" : "");
+          const pillClass = r.isAnom ? "pill-anom" : (r.isReserved ? "pill-res" : "pill-norm");
+          const pillText = r.isAnom ? "ANOMALY" : (r.isReserved ? "RESERVED" : "Normal");
+          const reasonClass = r.isAnom ? "" : (r.isReserved ? "res" : "norm");
+          const hourPad = String(r.hour).padStart(2, "0") + ":00";
+          return `
+            <tr class="${rowClass}">
+              <td class="nowrap">${r.idx}</td>
+              <td class="nowrap">W${r.weekNum} • ${r.timestamp}</td>
+              <td class="nowrap">${r.dayEn} / ${hourPad}</td>
+              <td class="prog-col">${r.scheduleLabel}</td>
+              <td class="nowrap">${r.displayKwh.toFixed(3)}</td>
+              <td class="nowrap">${r.displayCost.toFixed(2)} TL</td>
+              <td class="wrap-col">${r.detailText}</td>
+              <td class="wrap-col">
+                <span class="pill ${pillClass}">${pillText}</span>
+                <span class="reason-sub ${reasonClass}">${r.reasonText}</span>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      setStatus(`${rep.rowCount} hourly records • Scope: ${rep.scopeLabel} • After-Class Reserved: ${rep.reservedCount} hrs • Anomalies: ${rep.anomalies.length} • Threshold: ${rep.threshold.toFixed(3)} kWh`, "ok");
+    }
+
+    function detectQueryScope(q) {
+      if (q.includes("hvac") || q.includes("air") || q.includes("klima")) return "dev:hvac";
+      if (q.includes("light") || q.includes("aydinlatma")) return "dev:lighting";
+      if (q.includes("psu") || q.includes("power supply") || q.includes("guc kaynagi")) return "dev:dc_psu";
+      if (q.includes("solder") || q.includes("havya") || q.includes("lehim")) return "dev:soldering";
+      if (q.includes("oscilloscope") || q.includes("osiloskop")) return "dev:oscilloscopes";
+      if (q.includes("signal") || q.includes("sinyal")) return "dev:sig_gen";
+      const benchMatch = q.match(/(?:bench|desk|masa)\s*#?\s*([1-8])/);
+      if (benchMatch) return benchMatch[1];
+      return null;
+    }
+
+    function answerQuery(rawQ) {
+      const box = document.getElementById("answerBox");
+      if (!currentReport) {
+        box.textContent = "Please load an energy CSV file first.";
+        return;
+      }
+
+      const q = normalizeText(rawQ);
+      const qScope = detectQueryScope(q);
+      const targetReport = qScope
+        ? evaluateForScope(rawRows, qScope, currentReport.unitPrice, currentReport.multiplier)
+        : currentReport;
+      const label = targetReport.scopeLabel;
+      const simNote = (!rawRows[0]?.explicitBenches && /^[1-8]$/.test(targetReport.scope))
+        ? " <em>(Simulated/estimated bench share: weighted distribution of aggregate bench-equipment load)</em>"
+        : "";
+
+      if (q.includes("device") || q.includes("equipment") || q.includes("breakdown") || q.includes("cihaz") || q.includes("dagilim")) {
+        const dt = currentReport.deviceTotals;
+        const up = currentReport.unitPrice;
+        const items = Object.entries(DEVICE_META)
+          .map(([k, m]) => ({ label: m.label, kwh: dt[k] || 0, cost: (dt[k] || 0) * up }))
+          .sort((a, b) => b.kwh - a.kwh)
+          .map(x => `<strong>${x.label}:</strong> ${x.kwh.toFixed(3)} kWh (${x.cost.toFixed(2)} TL)`)
+          .join("<br>• ");
+        box.innerHTML = `<strong>Equipment Sub-Meter Consumption Breakdown (14 Days):</strong><br>• ${items}`;
+      } else if (q.includes("reserv") || q.includes("booked") || q.includes("event") || q.includes("randevu") || q.includes("etkinlik")) {
+        if (!targetReport.reservedRows.length) {
+          box.innerHTML = `<strong>${label}:</strong> No after-class reserved hours matched in the active reservation schedule.`;
+        } else {
+          const sample = targetReport.reservedRows.slice(0, 6)
+            .map(x => `W${x.weekNum} ${x.timestamp} (${x.dayEn} ${String(x.hour).padStart(2, "0")}:00 — ${x.scheduleLabel} • ${x.displayKwh.toFixed(3)} kWh)`)
+            .join("<br>• ");
+          const more = targetReport.reservedRows.length > 6 ? `<br><em>...and ${targetReport.reservedRows.length - 6} more reserved hours.</em>` : "";
+          box.innerHTML = `<strong>${targetReport.reservedRows.length} After-Class Reserved / Event Hours for ${label} (Anomaly-Exempt):</strong><br>• ${sample}${more}`;
+        }
+      } else if (q.includes("peak") || q.includes("highest") || q.includes("max") || q.includes("en yuksek") || q.includes("zirve")) {
+        const p = targetReport.peakRow;
+        box.innerHTML = p
+          ? `<strong>Peak Consumption (${label}):</strong> <strong>W${p.weekNum} ${p.timestamp}</strong> (${p.dayEn} ${String(p.hour).padStart(2, "0")}:00, ${p.scheduleLabel}) at <strong>${p.displayKwh.toFixed(3)} kWh</strong> (${p.displayCost.toFixed(2)} TL). Load: ${p.detailText}.${simNote}`
+          : "Peak hour data unavailable.";
+      } else if (q.includes("off-hour") || q.includes("off hour") || q.includes("after-hour") || q.includes("mesai")) {
+        box.innerHTML = `<strong>Off-Hours Analysis (${label}):</strong> Across ${targetReport.offCount} unscheduled hours (no class, exam, or reservation), the lab consumed <strong>${targetReport.offKwh.toFixed(3)} kWh</strong> (${targetReport.offCost.toFixed(2)} TL), of which <strong>${targetReport.anomKwh.toFixed(3)} kWh</strong> (${targetReport.anomCost.toFixed(2)} TL) comes from anomalies exceeding the ${targetReport.threshold.toFixed(3)} kWh threshold.${simNote}`;
+      } else if (q.includes("anomal") || q.includes("alert") || q.includes("waste") || q.includes("kacak")) {
+        if (!targetReport.anomalies.length) {
+          box.innerHTML = `<strong>${label}:</strong> No off-hours anomalies detected above the current threshold (${targetReport.threshold.toFixed(3)} kWh).${simNote}`;
+        } else {
+          const detail = targetReport.anomalies
+            .map(a => `<strong>W${a.weekNum} ${a.timestamp}</strong> (${a.dayEn} ${String(a.hour).padStart(2, "0")}:00): <strong>${a.displayKwh.toFixed(3)} kWh</strong> (${a.displayCost.toFixed(2)} TL) — ${a.detailText}`)
+            .join("<br>• ");
+          box.innerHTML = `<strong>${targetReport.anomalies.length} Off-Hours Anomalies Detected for ${label} (Total ${targetReport.anomKwh.toFixed(3)} kWh / ${targetReport.anomCost.toFixed(2)} TL):</strong><br>• ${detail}${simNote}`;
+        }
+      } else {
+        box.innerHTML = `<strong>Summary (${label}):</strong> Total <strong>${targetReport.totalKwh.toFixed(3)} kWh</strong> (${targetReport.totalCost.toFixed(2)} TL), unscheduled off-hours <strong>${targetReport.offKwh.toFixed(3)} kWh</strong> (${targetReport.offCost.toFixed(2)} TL), after-class reserved <strong>${targetReport.reservedCount} hrs</strong>, detected anomalies <strong>${targetReport.anomalies.length}</strong> (${targetReport.anomKwh.toFixed(3)} kWh / ${targetReport.anomCost.toFixed(2)} TL).${simNote}`;
+      }
+    }
+
+    function escapeCsvCell(val) {
+      const s = String(val === undefined || val === null ? "" : val);
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+
+    function buildExportCsvString() {
+      const sep = ",";
+      const headers = [
+        "Index", "Week", "Timestamp", "Day", "Hour", "Schedule Status",
+        "Consumption (kWh)", "Cost (TL)", "Load Breakdown", "Status", "Rationale"
+      ];
+      const csvLines = [headers.map(escapeCsvCell).join(sep)];
+      for (const r of lastVisibleRows) {
+        csvLines.push([
+          r.idx, `Week ${r.weekNum}`, r.timestamp, r.dayEn, r.hour, r.scheduleLabel,
+          Number(r.displayKwh || 0).toFixed(3), Number(r.displayCost || 0).toFixed(2),
+          r.detailText,
+          r.isAnom ? "ANOMALY" : (r.isReserved ? "RESERVED" : "Normal"),
+          r.reasonText
+        ].map(escapeCsvCell).join(sep));
+      }
+      return "\uFEFF" + csvLines.join("\r\n");
+    }
+
+    function exportVisibleCsv() {
+      if (!lastVisibleRows.length) {
+        setStatus("No visible rows available to export.", "err");
+        return;
+      }
+
+      const csvContent = buildExportCsvString();
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const scopeSlug = currentReport && currentReport.scope !== "all"
+        ? `bench_${normalizeText(currentReport.scope).replace(/[^a-z0-9]+/g, "_")}`
+        : "all_benches";
+      const anomSlug = document.getElementById("onlyAnomCheck").checked ? "_anomalies" : "";
+      a.href = url;
+      a.download = `lab_energy_${scopeSlug}${anomSlug}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus(`Exported Excel-compatible CSV: ${a.download} (${lastVisibleRows.length} rows)`, "ok");
+    }
+
+    function loadEnergyFileObject(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const items = parseCsv(e.target.result);
+        if (!items.length) {
+          const keepMsg = rawRows.length ? " Existing loaded records were preserved." : "";
+          setStatus(`Warning: '${file.name}' is empty or lacks valid energy columns.${keepMsg}`, "err");
+          return;
+        }
+        rawRows = items;
+        runAnalysis();
+        answerQuery(document.getElementById("queryInput").value || "summary");
+      };
+      reader.onerror = () => setStatus("Error reading energy CSV file.", "err");
+      reader.readAsText(file, "utf-8");
+    }
+
+    function loadReservationFile(file) {
+      if (!file) return;
+      if (file.name.toLowerCase().endsWith(".xlsx")) {
+        loadLocalXlsxFile(file);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const prevMap = new Map(reservationMap);
+        const count = parseReservationCsv(e.target.result);
+        if (!count) {
+          reservationMap = prevMap;
+          setResStatus(`Warning: '${file.name}' is empty or has no valid reservation matches; previous schedule preserved.`);
+          return;
+        }
+        localWorkbookSheets = null;
+        setResStatus(`Loaded reservation CSV: ${file.name} (${count} bench-hour matches • names anonymized).`);
+        if (rawRows.length) {
+          runAnalysis();
+          answerQuery(document.getElementById("queryInput").value || "summary");
+        }
+      };
+      reader.onerror = () => setResStatus("Error reading reservation file.");
+      reader.readAsText(file, "utf-8");
+    }
+
+    async function tryAutoLoadCsv(skipRender = false) {
+      const candidates = [
+        "../data/b_block_lab_hourly.csv",
+        "./data/b_block_lab_hourly.csv",
+        "http://127.0.0.1:8000/data/b_block_lab_hourly.csv",
+        "http://localhost:8000/data/b_block_lab_hourly.csv"
+      ];
+      for (const path of candidates) {
+        try {
+          const res = await fetch(path, { cache: "no-store" });
+          if (!res.ok) continue;
+          const items = parseCsv(await res.text());
+          if (items.length) {
+            if (path.startsWith("http://127.0.0.1:8000")) activeApiBase = "http://127.0.0.1:8000";
+            else if (path.startsWith("http://localhost:8000")) activeApiBase = "http://localhost:8000";
+            rawRows = items;
+            if (!skipRender) {
+              runAnalysis();
+              answerQuery("summary");
+            }
+            return true;
+          }
+        } catch (_) {}
+      }
+      setModeBadge("Offline / Local File Mode", true);
+      setStatus("Local server offline (file:// mode). Select or drag & drop an energy CSV and reservation .xlsx file above.", "info");
+      return false;
+    }
+
+    async function tryAutoLoadReservations(manual = false, skipRender = false) {
+      if (localWorkbookSheets && !manual) {
+        applyLocalWorkbookSelection();
+        return true;
+      }
+
+      const bases = activeApiBase ? [activeApiBase, ""] : ["", "http://127.0.0.1:8000", "http://localhost:8000"];
+
+      for (const base of bases) {
+        try {
+          const sRes = await fetch(`${base}/api/sheets.json`, { cache: "no-store" });
+          if (sRes.ok) {
+            const info = await sRes.json();
+            if (info.sheets && info.sheets.length) {
+              activeApiBase = base;
+              const sel1 = document.getElementById("week1Select");
+              const currentW1 = sel1.value;
+              const hasCurrent = info.sheets.some(s => s.name === currentW1);
+              if (!hasCurrent || sel1.options.length !== info.sheets.length) {
+                populateWeekSelectors(info.sheets, info.defaultWeek1, info.defaultWeek2);
+              }
+              break;
+            }
+          }
+        } catch (_) {}
+      }
+
+      const w1 = document.getElementById("week1Select").value;
+      const w2 = document.getElementById("week2Select").value;
+      const qs = new URLSearchParams({ week1: w1, week2: w2, table: "both" });
+
+      for (const base of bases) {
+        try {
+          const res = await fetch(`${base}/api/reservations.csv?${qs.toString()}`, { cache: "no-store" });
+          if (!res.ok) continue;
+          const text = await res.text();
+          localWorkbookSheets = null;
+          const count = parseReservationCsv(text);
+          const modeLabel = (w2 && w2 !== "none" && w2 !== "all") ? `Week 1: ${w1} + Week 2: ${w2}` : `Sheet: ${w1}`;
+          setResStatus(`Live reservations fetched via bridge (${modeLabel} • ${count} bench-hour matches • names anonymized).`);
+          setModeBadge("Live Bridge Active (Local Sandbox)", false);
+          if (!skipRender && rawRows.length) {
+            runAnalysis();
+            answerQuery(document.getElementById("queryInput").value || "summary");
+          }
+          return true;
+        } catch (_) {}
+      }
+
+      if (manual) {
+        setResStatus("Could not reach live bridge. If bridge_server.py is offline, select the .xlsx file directly via 'Local Reservation'.");
+      } else {
+        setResStatus("Bridge offline; you can select a local .xlsx or .csv reservation file directly for in-browser analysis.");
+      }
+      return false;
+    }
+
+    // Event Listeners
+    const csvInput = document.getElementById("csvInput");
+    csvInput.addEventListener("click", function () { this.value = ""; });
+    csvInput.addEventListener("change", e => loadEnergyFileObject(e.target.files && e.target.files[0]));
+
+    const resInput = document.getElementById("resInput");
+    resInput.addEventListener("click", function () { this.value = ""; });
+    resInput.addEventListener("change", e => loadReservationFile(e.target.files && e.target.files[0]));
+
+    document.getElementById("week1Select").addEventListener("change", () => tryAutoLoadReservations(false, false));
+    document.getElementById("week2Select").addEventListener("change", () => tryAutoLoadReservations(false, false));
+    document.getElementById("fetchLiveResBtn").addEventListener("click", () => {
+      localWorkbookSheets = null;
+      tryAutoLoadReservations(true, false);
+    });
+    document.getElementById("loadSampleResBtn").addEventListener("click", loadSampleReservations);
+    document.getElementById("clearResBtn").addEventListener("click", () => {
+      reservationMap = new Map();
+      setResStatus("Reservations cleared (only Scheduled Class and Exam Week flags active).");
+      if (rawRows.length) {
+        runAnalysis();
+        answerQuery(document.getElementById("queryInput").value || "summary");
+      }
+    });
+
+    const dropzone = document.getElementById("dropzone");
+    ["dragenter", "dragover"].forEach(evt => {
+      dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    });
+    ["dragleave", "drop"].forEach(evt => {
+      dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove("dragover"); });
+    });
+    dropzone.addEventListener("drop", e => {
+      const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+      for (const f of files) {
+        if (f.name.toLowerCase().endsWith(".xlsx") || normalizeText(f.name).includes("reservation") || normalizeText(f.name).includes("randevu")) {
+          loadReservationFile(f);
+        } else {
+          loadEnergyFileObject(f);
+        }
+      }
+    });
+
+    document.getElementById("calcBtn").addEventListener("click", () => {
+      runAnalysis();
+      if (currentReport) answerQuery(document.getElementById("queryInput").value || "summary");
+    });
+    ["priceInput", "multInput"].forEach(id => {
+      document.getElementById(id).addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          runAnalysis();
+          if (currentReport) answerQuery(document.getElementById("queryInput").value || "summary");
+        }
+      });
+    });
+    document.getElementById("tryAutoBtn").addEventListener("click", () => tryAutoLoadCsv(false));
+    document.getElementById("benchSelect").addEventListener("change", () => {
+      runAnalysis();
+      if (currentReport) answerQuery(document.getElementById("queryInput").value || "summary");
+    });
+    document.getElementById("onlyAnomCheck").addEventListener("change", runAnalysis);
+    document.getElementById("exportCsvBtn").addEventListener("click", exportVisibleCsv);
+
+    document.getElementById("askBtn").addEventListener("click", () => answerQuery(document.getElementById("queryInput").value));
+    document.getElementById("queryInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") answerQuery(e.target.value);
+    });
+    document.getElementById("qAnomBtn").addEventListener("click", () => {
+      document.getElementById("queryInput").value = "List anomalies";
+      answerQuery("List anomalies");
+    });
+    document.getElementById("qOffBtn").addEventListener("click", () => {
+      document.getElementById("queryInput").value = "Off-hours cost";
+      answerQuery("Off-hours cost");
+    });
+    document.getElementById("qResBtn").addEventListener("click", () => {
+      document.getElementById("queryInput").value = "What are the reserved hours?";
+      answerQuery("What are the reserved hours?");
+    });
+    document.getElementById("qDevBtn").addEventListener("click", () => {
+      document.getElementById("queryInput").value = "Device breakdown";
+      answerQuery("Device breakdown");
+    });
+    document.getElementById("qPeakBtn").addEventListener("click", () => {
+      document.getElementById("queryInput").value = "What is the peak hour?";
+      answerQuery("What is the peak hour?");
+    });
+    document.getElementById("qTotBtn").addEventListener("click", () => {
+      document.getElementById("queryInput").value = "Overall summary";
+      answerQuery("Overall summary");
+    });
+
+    // Sequential startup without race condition
+    async function initApp() {
+      const csvLoaded = await tryAutoLoadCsv(true);
+      await tryAutoLoadReservations(false, true);
+      if (csvLoaded && rawRows.length) {
+        runAnalysis();
+        answerQuery("summary");
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
